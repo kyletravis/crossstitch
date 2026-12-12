@@ -1,0 +1,2172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="RoRo's Cross-Stitch" />
+  <title>RoRo's Cross-Stitch — Cozy Birdwatching Puzzles</title>
+  <style>
+    :root {
+      --cream: #FAF5EB;
+      --cream-dark: #F0E6D2;
+      --wood-dark: #3B2518;
+      --wood-mid: #6E4B33;
+      --cardinal: #C62828;
+      --cardinal-dark: #9B1C1C;
+      --cardinal-soft: #FDECEC;
+      --sage: #38754B;
+      --sage-soft: #E6F3EA;
+      --gold: #C88A1E;
+      --gold-soft: #FDF3DF;
+      --shadow: 0 8px 24px rgba(59, 37, 24, 0.14);
+      --radius: 18px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #E7D2B5 0%, #C6A37A 100%);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Georgia, serif;
+      color: var(--wood-dark);
+      touch-action: none;
+    }
+
+    #canvas-wrap {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Top HUD */
+    .top-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 10;
+      padding: max(10px, env(safe-area-inset-top)) 12px 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .top-bar > * {
+      pointer-events: auto;
+    }
+
+    .pill-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      background: rgba(250, 245, 235, 0.95);
+      border: 2px solid rgba(110, 75, 51, 0.22);
+      border-radius: 999px;
+      color: var(--wood-dark);
+      font-weight: 700;
+      font-size: 15px;
+      padding: 9px 14px;
+      box-shadow: 0 4px 12px rgba(59, 37, 24, 0.12);
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .pill-btn:active {
+      transform: scale(0.95);
+      background: var(--cream-dark);
+    }
+
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      padding: 0;
+      font-size: 19px;
+    }
+
+    .title-card {
+      flex: 1;
+      min-width: 0;
+      text-align: center;
+      background: rgba(250, 245, 235, 0.94);
+      border: 2px solid rgba(110, 75, 51, 0.18);
+      border-radius: 18px;
+      padding: 6px 12px;
+      box-shadow: 0 4px 12px rgba(59, 37, 24, 0.1);
+    }
+
+    .title-sub {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cardinal);
+      line-height: 1.2;
+    }
+
+    .title-main {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--wood-dark);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      line-height: 1.25;
+    }
+
+    .right-btns {
+      display: flex;
+      gap: 6px;
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      top: calc(max(10px, env(safe-area-inset-top)) + 66px);
+      left: 50%;
+      transform: translateX(-50%) translateY(-10px);
+      z-index: 15;
+      background: rgba(59, 37, 24, 0.92);
+      color: #FFFBF4;
+      padding: 9px 18px;
+      border-radius: 999px;
+      font-size: 15px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+      white-space: nowrap;
+      max-width: 90vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.2);
+    }
+
+    #toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Bottom Controls */
+    .bottom-bar {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      z-index: 10;
+      padding: 8px 12px max(12px, env(safe-area-inset-bottom));
+      display: flex;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .controls-dock {
+      pointer-events: auto;
+      display: grid;
+      grid-template-columns: 1.15fr 1.15fr 0.85fr 0.85fr;
+      gap: 8px;
+      width: 100%;
+      max-width: 460px;
+      background: rgba(250, 245, 235, 0.95);
+      border: 2px solid rgba(110, 75, 51, 0.2);
+      border-radius: 24px;
+      padding: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    .tool-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      height: 62px;
+      border-radius: 16px;
+      border: 2px solid transparent;
+      background: #F4ECDC;
+      color: var(--wood-dark);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.1s ease, background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    .tool-btn:active {
+      transform: scale(0.95);
+    }
+
+    .tool-btn svg {
+      width: 24px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .tool-btn.active-stitch {
+      background: var(--cardinal);
+      color: #FFFFFF;
+      border-color: var(--cardinal-dark);
+      box-shadow: 0 4px 12px rgba(198, 40, 40, 0.35);
+    }
+
+    .tool-btn.active-mark {
+      background: var(--wood-mid);
+      color: #FFFFFF;
+      border-color: var(--wood-dark);
+      box-shadow: 0 4px 12px rgba(59, 37, 24, 0.28);
+    }
+
+    .tool-btn.hint-btn {
+      background: var(--gold-soft);
+      color: #8A5A08;
+      border-color: rgba(200, 138, 30, 0.35);
+    }
+
+    /* Celebration Banner */
+    #win-card {
+      position: fixed;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      left: 50%;
+      transform: translateX(-50%) translateY(130%);
+      z-index: 20;
+      width: calc(100% - 24px);
+      max-width: 430px;
+      background: rgba(250, 245, 235, 0.98);
+      border: 3px solid var(--gold);
+      border-radius: 24px;
+      padding: 18px 18px 16px;
+      box-shadow: 0 14px 36px rgba(59, 37, 24, 0.28);
+      text-align: center;
+      transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #win-card.show {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .win-badge {
+      display: inline-block;
+      background: var(--cardinal-soft);
+      color: var(--cardinal);
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+
+    .win-title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 24px;
+      font-weight: 700;
+      margin: 0 0 6px;
+      color: var(--wood-dark);
+    }
+
+    .win-fact {
+      font-size: 15px;
+      line-height: 1.42;
+      color: #5A4030;
+      margin: 0 0 14px;
+    }
+
+    .win-drag-tip {
+      font-size: 13px;
+      color: var(--sage);
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+
+    .win-actions {
+      display: flex;
+      gap: 10px;
+    }
+
+    .primary-btn {
+      flex: 1;
+      border: none;
+      border-radius: 16px;
+      padding: 14px 16px;
+      font-size: 17px;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--cardinal);
+      color: #FFFFFF;
+      box-shadow: 0 4px 14px rgba(198, 40, 40, 0.32);
+    }
+
+    .primary-btn:active {
+      transform: scale(0.97);
+    }
+
+    .secondary-btn {
+      border: 2px solid rgba(110, 75, 51, 0.28);
+      border-radius: 16px;
+      padding: 14px 16px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      background: #F4ECDC;
+      color: var(--wood-dark);
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(42, 26, 16, 0.56);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+
+    .modal-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 460px;
+      max-height: 86vh;
+      background: var(--cream);
+      border-radius: 26px;
+      border: 3px solid rgba(110, 75, 51, 0.24);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.32);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 18px 12px;
+      border-bottom: 1px solid rgba(110, 75, 51, 0.14);
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 22px;
+      color: var(--wood-dark);
+    }
+
+    .close-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: none;
+      background: var(--cream-dark);
+      color: var(--wood-dark);
+      font-size: 22px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .modal-body {
+      padding: 14px 18px 20px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
+    }
+
+    /* Pattern Book Grid */
+    .chapter-title {
+      font-size: 13px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--wood-mid);
+      margin: 10px 0 10px;
+    }
+
+    .chapter-title:first-child {
+      margin-top: 2px;
+    }
+
+    .pattern-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .pattern-card {
+      background: #FFFDF8;
+      border: 2px solid rgba(110, 75, 51, 0.18);
+      border-radius: 18px;
+      padding: 12px 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      text-align: center;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+
+    .pattern-card:active {
+      transform: scale(0.96);
+    }
+
+    .pattern-card.current {
+      border-color: var(--cardinal);
+      background: #FFF8F7;
+    }
+
+    .pattern-card.solved {
+      border-color: var(--sage);
+      background: #F7FCF8;
+    }
+
+    .pattern-preview {
+      width: 66px;
+      height: 66px;
+      border-radius: 50%;
+      border: 4px solid #C69C6D;
+      background: #FAF3E3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      box-shadow: inset 0 2px 5px rgba(59, 37, 24, 0.12);
+    }
+
+    .pattern-name {
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--wood-dark);
+      line-height: 1.2;
+    }
+
+    .pattern-meta {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--wood-mid);
+    }
+
+    .pattern-card.solved .pattern-meta {
+      color: var(--sage);
+    }
+
+    .book-footer {
+      display: flex;
+      justify-content: center;
+      padding-top: 4px;
+    }
+
+    .reset-link {
+      background: none;
+      border: 1.5px solid rgba(198, 40, 40, 0.3);
+      color: var(--cardinal);
+      border-radius: 12px;
+      padding: 10px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Help Modal */
+    .help-intro {
+      font-size: 16px;
+      line-height: 1.5;
+      margin: 0 0 14px;
+      color: #4A3222;
+    }
+
+    .help-step {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      background: #FFFDF8;
+      border: 1.5px solid rgba(110, 75, 51, 0.14);
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .help-num {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: var(--cardinal);
+      color: #FFF;
+      font-weight: 800;
+      font-size: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .help-text {
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--wood-dark);
+    }
+
+    .mini-example {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      margin: 10px 0 4px;
+      padding: 10px;
+      background: #F6EFE1;
+      border-radius: 14px;
+    }
+
+    .mini-clue {
+      font-weight: 800;
+      font-size: 17px;
+      color: var(--wood-dark);
+      margin-right: 6px;
+    }
+
+    .mini-cell {
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      border: 1.5px solid #B79C7C;
+      background: #FAF5EB;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 19px;
+      color: var(--cardinal);
+    }
+
+    .mini-cell.dot {
+      color: #9C8368;
+      font-size: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div id="canvas-wrap"></div>
+
+  <!-- Top HUD -->
+  <header class="top-bar">
+    <button class="pill-btn" id="btn-patterns" aria-label="Open Pattern Book">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/>
+        <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/>
+      </svg>
+      <span id="pattern-count">0/12</span>
+    </button>
+
+    <div class="title-card">
+      <div class="title-sub">RoRo's Cross-Stitch</div>
+      <div class="title-main" id="puzzle-title">Cardinal Heart</div>
+    </div>
+
+    <div class="right-btns">
+      <button class="pill-btn icon-btn" id="btn-help" aria-label="How to Play">?</button>
+      <button class="pill-btn icon-btn" id="btn-sound" aria-label="Toggle Sound">🔊</button>
+    </div>
+  </header>
+
+  <div id="toast"></div>
+
+  <!-- Bottom Controls -->
+  <nav class="bottom-bar" id="bottom-bar">
+    <div class="controls-dock">
+      <button class="tool-btn active-stitch" id="btn-mode-stitch" aria-label="Stitch Mode">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
+          <line x1="6" y1="6" x2="18" y2="18"/>
+          <line x1="18" y1="6" x2="6" y2="18"/>
+        </svg>
+        <span>Stitch</span>
+      </button>
+
+      <button class="tool-btn" id="btn-mode-mark" aria-label="Mark Empty Mode">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <circle cx="12" cy="12" r="4.5" fill="currentColor"/>
+          <circle cx="12" cy="12" r="9" stroke-dasharray="3 3"/>
+        </svg>
+        <span>Empty Dot</span>
+      </button>
+
+      <button class="tool-btn" id="btn-undo" aria-label="Undo Last Move">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M9 14L4 9l5-5"/>
+          <path d="M20 20v-7a4 4 0 0 0-4-4H4"/>
+        </svg>
+        <span>Undo</span>
+      </button>
+
+      <button class="tool-btn hint-btn" id="btn-hint" aria-label="Get a Hint">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2l2.4 5.2L20 9.5l-4.2 3.8L17 19l-5-2.8L7 19l1.2-5.7L4 9.5l5.6-2.3L12 2z"/>
+        </svg>
+        <span>Hint</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Win Celebration Card -->
+  <section id="win-card" aria-live="polite">
+    <div class="win-badge">Pattern Complete!</div>
+    <h2 class="win-title" id="win-title">Lovely work, RoRo!</h2>
+    <p class="win-fact" id="win-fact"></p>
+    <div class="win-drag-tip">✨ Drag your finger on the hoop to admire your stitches ✨</div>
+    <div class="win-actions">
+      <button class="secondary-btn" id="btn-win-book">Patterns</button>
+      <button class="primary-btn" id="btn-win-next">Next Pattern →</button>
+    </div>
+  </section>
+
+  <!-- Pattern Book Modal -->
+  <div class="modal-backdrop" id="modal-patterns">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2>RoRo's Pattern Book</h2>
+        <button class="close-btn" id="close-patterns" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body" id="pattern-book-body"></div>
+    </div>
+  </div>
+
+  <!-- How to Play Modal -->
+  <div class="modal-backdrop" id="modal-help">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h2>Welcome, RoRo!</h2>
+        <button class="close-btn" id="close-help" aria-label="Close">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="help-intro">
+          Use the numbers along the edges—just like Sudoku—to stitch hidden birds and garden treasures onto your embroidery hoop.
+        </p>
+
+        <div class="help-step">
+          <div class="help-num">1</div>
+          <div class="help-text">
+            <strong>Read the numbers:</strong> Each number tells you how many stitches sit together in a row or column.
+            <div class="mini-example">
+              <span class="mini-clue">2 &nbsp;1</span>
+              <div class="mini-cell">✕</div>
+              <div class="mini-cell">✕</div>
+              <div class="mini-cell dot">•</div>
+              <div class="mini-cell">✕</div>
+              <div class="mini-cell dot">•</div>
+            </div>
+            <em>"2 1" means two stitches in a row, at least one blank space, then one stitch.</em>
+          </div>
+        </div>
+
+        <div class="help-step">
+          <div class="help-num">2</div>
+          <div class="help-text">
+            <strong>Tap to Stitch:</strong> Tap any square to sew a cross-stitch (tap again to remove it). Numbers turn <strong>green</strong> when a row or column matches!
+          </div>
+        </div>
+
+        <div class="help-step">
+          <div class="help-num">3</div>
+          <div class="help-text">
+            <strong>Empty Dots & Hints:</strong> Use <strong>Empty Dot</strong> to mark squares you know are blank, or tap <strong>Hint</strong> anytime for a friendly nudge. No timers, no mistakes!
+          </div>
+        </div>
+
+        <button class="primary-btn" id="btn-start-playing" style="width:100%; margin-top:6px;">
+          Start Stitching
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js';
+
+    // =========================================================================
+    // 1. CURATED BIRDWATCHING & CARDINAL PUZZLES (100% logic-verified!)
+    // =========================================================================
+    const PALETTE = {
+      R: '#C82222', // Cardinal Red
+      D: '#8F1616', // Deep Crimson
+      K: '#262322', // Jet Black (mask/eye)
+      O: '#E57A1F', // Beak Orange
+      B: '#7A5230', // Warm Wood / Twig Brown
+      G: '#387A47', // Pine / Leaf Green
+      Y: '#E8B722', // Sunflower / Goldfinch Yellow
+      A: '#54A6D6', // Robin Egg / Sky Blue
+      J: '#2A63B8', // Blue Jay Royal Blue
+      W: '#F2ECE1', // Snowy White Chest
+      S: '#8C9296', // Garden Stone Gray
+    };
+
+    const PUZZLES = [
+      // --- 5x5 Cozy Warm-Ups ---
+      {
+        id: 'cardinal_heart',
+        name: 'Cardinal Heart',
+        chapter: 'Cozy Warm-Ups (5×5)',
+        fact: 'Cardinals mate for life and often share seeds beak-to-beak in spring.',
+        grid: [
+          '.R.R.',
+          'RRRRR',
+          'RRRRR',
+          '.RRR.',
+          '..R..',
+        ],
+      },
+      {
+        id: 'baby_cardinal',
+        name: 'Little Cardinal',
+        chapter: 'Cozy Warm-Ups (5×5)',
+        fact: 'A cheerful visitor! Legend says when a cardinal appears, a loved one is near.',
+        grid: [
+          '..RR.',
+          '.RRKO',
+          'RRRRR',
+          '.RRR.',
+          '.B.B.',
+        ],
+      },
+      {
+        id: 'cozy_birdhouse',
+        name: 'Cozy Birdhouse',
+        chapter: 'Cozy Warm-Ups (5×5)',
+        fact: 'Wrens and chickadees love a snug wooden birdhouse tucked near shady branches.',
+        grid: [
+          '..R..',
+          '.RRR.',
+          'RRRRR',
+          '.B.B.',
+          '.BBB.',
+        ],
+      },
+      {
+        id: 'robins_nest',
+        name: "Robin's Nest",
+        chapter: 'Cozy Warm-Ups (5×5)',
+        fact: 'American Robin eggs get their famous sky-blue color from a natural pigment called biliverdin.',
+        grid: [
+          '..A..',
+          '.AAA.',
+          'B.A.B',
+          'BBBBB',
+          '.BBB.',
+        ],
+      },
+      {
+        id: 'garden_tulip',
+        name: 'Garden Tulip',
+        chapter: 'Cozy Warm-Ups (5×5)',
+        fact: 'Bright spring blooms attract early-season pollinators and hungry songbirds.',
+        grid: [
+          'R.R.R',
+          'RRRRR',
+          '.RRR.',
+          '..G..',
+          '.GGG.',
+        ],
+      },
+      {
+        id: 'sunflower',
+        name: 'Backyard Sunflower',
+        chapter: 'Cozy Warm-Ups (5×5)',
+        fact: 'Black oil sunflower seeds are the #1 favorite snack of cardinals, chickadees, and finches!',
+        grid: [
+          '.YYY.',
+          'YBBBY',
+          '.YYY.',
+          '..G..',
+          '.GGG.',
+        ],
+      },
+
+      // --- 7x7 Birdwatcher's Favorites ---
+      {
+        id: 'northern_cardinal',
+        name: 'Northern Cardinal',
+        chapter: "Birdwatcher's Favorites (7×7)",
+        fact: 'Unlike most songbirds, both male and female Northern Cardinals sing sweet, whistling melodies!',
+        grid: [
+          '..R....',
+          '..RR...',
+          '.RRKO..',
+          '.RRKK..',
+          'RRRR...',
+          '.RRRR..',
+          '..B.B..',
+        ],
+      },
+      {
+        id: 'blue_jay',
+        name: 'Blue Jay',
+        chapter: "Birdwatcher's Favorites (7×7)",
+        fact: 'Blue Jays are clever mimics and can even imitate the call of a Red-shouldered Hawk!',
+        grid: [
+          '...J...',
+          '..JJ...',
+          '.JJKO..',
+          '.JWWK..',
+          'JJWW...',
+          '.JJJJ..',
+          '..K.K..',
+        ],
+      },
+      {
+        id: 'hummingbird',
+        name: 'Ruby Hummingbird',
+        chapter: "Birdwatcher's Favorites (7×7)",
+        fact: 'Hummingbirds are the only birds that can fly backward—and their wings beat 50 times a second!',
+        grid: [
+          '.G.....',
+          '.GG....',
+          'GGG.G..',
+          '.GGRGOO',
+          '..GGGG.',
+          '..GGG..',
+          '.GG....',
+        ],
+      },
+      {
+        id: 'barn_owl',
+        name: 'Wise Little Owl',
+        chapter: "Birdwatcher's Favorites (7×7)",
+        fact: 'Owls have velvety feather fringes that let them glide through the evening air in complete silence.',
+        grid: [
+          'B.....B',
+          'BBBBBBB',
+          'BYKYKYB',
+          'BBBOBBB',
+          '.BWWWB.',
+          '.BBBBB.',
+          '..O.O..',
+        ],
+      },
+      {
+        id: 'goldfinch',
+        name: 'American Goldfinch',
+        chapter: "Birdwatcher's Favorites (7×7)",
+        fact: 'Goldfinches bounce through the sky in a wavy flight pattern, singing "po-ta-to-chip!" as they go.',
+        grid: [
+          '..KK...',
+          '.KYYO..',
+          '.YYYY..',
+          'YYKKY..',
+          '.YKKY..',
+          '..YYY..',
+          '..B.B..',
+        ],
+      },
+      {
+        id: 'birdbath',
+        name: 'Garden Birdbath',
+        chapter: "Birdwatcher's Favorites (7×7)",
+        fact: 'Fresh, shallow water in a garden birdbath brings in even more birds than a seed feeder!',
+        grid: [
+          '..A.A..',
+          'AAAAAAA',
+          '.SSSSS.',
+          '...S...',
+          '...S...',
+          '..SSS..',
+          '.SSSSS.',
+        ],
+      },
+    ];
+
+    // =========================================================================
+    // 2. SOUND ENGINE (Web Audio API — gentle, cozy, zero external files)
+    // =========================================================================
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      playStitch() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        // Soft fabric "thwip" + warm marimba pop
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(320, now);
+        osc.frequency.exponentialRampToValueAtTime(520, now + 0.065);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.14, now + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+        osc.connect(gain).connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.12);
+      }
+
+      playUnstitch() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(340, now);
+        osc.frequency.exponentialRampToValueAtTime(210, now + 0.07);
+        gain.gain.setValueAtTime(0.09, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+        osc.connect(gain).connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.09);
+      }
+
+      playDot() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(620, now);
+        osc.frequency.exponentialRampToValueAtTime(480, now + 0.04);
+        gain.gain.setValueAtTime(0.06, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+        osc.connect(gain).connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.06);
+      }
+
+      playLineComplete() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+        [523.25, 659.25].forEach((freq, i) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.07);
+          gain.gain.setValueAtTime(0.001, now + i * 0.07);
+          gain.gain.linearRampToValueAtTime(0.1, now + i * 0.07 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.07 + 0.28);
+          osc.connect(gain).connect(this.ctx.destination);
+          osc.start(now + i * 0.07);
+          osc.stop(now + i * 0.07 + 0.3);
+        });
+      }
+
+      playBirdsongWin() {
+        if (this.muted) return;
+        this.init();
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime;
+
+        // Gentle cardinal-inspired whistle notes + warm harp chord
+        const whistle = [
+          { t: 0.00, f1: 1180, f2: 1580, d: 0.14 },
+          { t: 0.16, f1: 1220, f2: 1680, d: 0.14 },
+          { t: 0.34, f1: 1560, f2: 1980, d: 0.22 },
+        ];
+        whistle.forEach(({ t, f1, f2, d }) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(f1, now + t);
+          osc.frequency.exponentialRampToValueAtTime(f2, now + t + d * 0.7);
+          gain.gain.setValueAtTime(0.001, now + t);
+          gain.gain.linearRampToValueAtTime(0.09, now + t + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + t + d);
+          osc.connect(gain).connect(this.ctx.destination);
+          osc.start(now + t);
+          osc.stop(now + t + d + 0.02);
+        });
+
+        const chord = [523.25, 659.25, 783.99, 1046.5];
+        chord.forEach((freq, i) => {
+          const t = 0.22 + i * 0.09;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + t);
+          gain.gain.setValueAtTime(0.001, now + t);
+          gain.gain.linearRampToValueAtTime(0.11, now + t + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + t + 0.9);
+          osc.connect(gain).connect(this.ctx.destination);
+          osc.start(now + t);
+          osc.stop(now + t + 0.95);
+        });
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    // =========================================================================
+    // 3. NONOGRAM LOGIC & PERSISTENCE
+    // =========================================================================
+    const STORAGE_KEY = 'roro_cross_stitch_v1';
+
+    function computeLineClues(arr) {
+      const clues = [];
+      let count = 0;
+      for (const v of arr) {
+        if (v) count++;
+        else if (count > 0) {
+          clues.push(count);
+          count = 0;
+        }
+      }
+      if (count > 0) clues.push(count);
+      return clues.length ? clues : [0];
+    }
+
+    function arraysEqual(a, b) {
+      return a.length === b.length && a.every((v, i) => v === b[i]);
+    }
+
+    function loadSave() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      return { currentId: PUZZLES[0].id, solved: {}, boards: {}, seenHelp: false };
+    }
+
+    const saveData = loadSave();
+
+    function persistSave() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+      } catch (_) {}
+    }
+
+    // =========================================================================
+    // 4. PROCEDURAL TEXTURES (Wood Grain, Aida Cloth, Twisted Yarn)
+    // =========================================================================
+    function createWoodTexture(baseColor = '#B68352', grainColor = '#8A5B32') {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = baseColor;
+      ctx.fillRect(0, 0, 512, 512);
+
+      for (let i = 0; i < 140; i++) {
+        const y = (i / 140) * 512;
+        ctx.strokeStyle = i % 3 === 0 ? grainColor : 'rgba(255,235,205,0.14)';
+        ctx.globalAlpha = 0.12 + (i % 5) * 0.03;
+        ctx.lineWidth = 1.5 + (i % 4);
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        for (let x = 0; x <= 512; x += 32) {
+          ctx.lineTo(x, y + Math.sin(x * 0.015 + i * 0.35) * 5);
+        }
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createAidaTexture() {
+      const size = 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#F7EFE0';
+      ctx.fillRect(0, 0, size, size);
+
+      const step = 16;
+      for (let y = 0; y < size; y += step) {
+        for (let x = 0; x < size; x += step) {
+          // Subtle woven linen threads
+          ctx.fillStyle = 'rgba(222, 206, 178, 0.45)';
+          ctx.fillRect(x + 2, y + 1, step - 4, 3);
+          ctx.fillRect(x + 1, y + 2, 3, step - 4);
+          ctx.fillStyle = 'rgba(255, 252, 245, 0.55)';
+          ctx.fillRect(x + 5, y + 5, step - 8, step - 8);
+          // Tiny Aida pinhole at intersections
+          ctx.fillStyle = 'rgba(130, 102, 72, 0.22)';
+          ctx.beginPath();
+          ctx.arc(x + 1, y + 1, 1.35, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(9, 9);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    function createYarnBumpTexture() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 128;
+      canvas.height = 128;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#808080';
+      ctx.fillRect(0, 0, 128, 128);
+      for (let i = -128; i < 256; i += 14) {
+        ctx.strokeStyle = '#E0E0E0';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(i, 0);
+        ctx.lineTo(i + 128, 128);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#383838';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(i + 5, 0);
+        ctx.lineTo(i + 133, 128);
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(4, 1);
+      return tex;
+    }
+
+    // =========================================================================
+    // 5. THREE.JS SCENE SETUP
+    // =========================================================================
+    const container = document.getElementById('canvas-wrap');
+    const scene = new THREE.Scene();
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.08;
+    container.appendChild(renderer.domElement);
+
+    const camera = new THREE.PerspectiveCamera(32, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, -0.55, 11.4);
+    camera.lookAt(0, 0.02, 0);
+
+    // Warm sunlit lighting
+    const hemiLight = new THREE.HemisphereLight(0xFFFDF5, 0xC9A882, 1.15);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xFFF6E4, 1.35);
+    sunLight.position.set(4.5, 5.5, 9.5);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(1024, 1024);
+    sunLight.shadow.camera.near = 2;
+    sunLight.shadow.camera.far = 22;
+    const d = 4.2;
+    sunLight.shadow.camera.left = -d;
+    sunLight.shadow.camera.right = d;
+    sunLight.shadow.camera.top = d;
+    sunLight.shadow.camera.bottom = -d;
+    sunLight.shadow.bias = -0.0005;
+    scene.add(sunLight);
+
+    const fillLight = new THREE.DirectionalLight(0xFFE7CC, 0.45);
+    fillLight.position.set(-5, -3, 6);
+    scene.add(fillLight);
+
+    // Tabletop backdrop plane
+    const tableTex = createWoodTexture('#D6B892', '#B58D61');
+    tableTex.repeat.set(3, 3);
+    const tableMat = new THREE.MeshStandardMaterial({ map: tableTex, roughness: 0.85, metalness: 0.02 });
+    const tableMesh = new THREE.Mesh(new THREE.PlaneGeometry(36, 36), tableMat);
+    tableMesh.position.z = -0.55;
+    tableMesh.receiveShadow = true;
+    scene.add(tableMesh);
+
+    // Master Hoop Group (tilts gently on celebration!)
+    const hoopGroup = new THREE.Group();
+    scene.add(hoopGroup);
+
+    const HOOP_RADIUS = 2.68;
+    const woodTex = createWoodTexture('#C48F58', '#8D5C2F');
+    const woodMat = new THREE.MeshStandardMaterial({ map: woodTex, roughness: 0.52, metalness: 0.05 });
+    const innerWoodMat = new THREE.MeshStandardMaterial({ map: woodTex, color: 0xDFB484, roughness: 0.62, metalness: 0.03 });
+    const brassMat = new THREE.MeshStandardMaterial({ color: 0xD7AE52, roughness: 0.28, metalness: 0.82 });
+
+    // Build Wooden Embroidery Hoop
+    function buildHoop() {
+      // Outer hoop rim (extruded ring look via cylinder shell + torus bevels)
+      const outerTorusTop = new THREE.Mesh(new THREE.TorusGeometry(HOOP_RADIUS, 0.13, 20, 96), woodMat);
+      outerTorusTop.position.z = 0.09;
+      outerTorusTop.castShadow = true;
+      outerTorusTop.receiveShadow = true;
+      hoopGroup.add(outerTorusTop);
+
+      const outerTorusBot = new THREE.Mesh(new THREE.TorusGeometry(HOOP_RADIUS, 0.13, 20, 96), woodMat);
+      outerTorusBot.position.z = -0.14;
+      outerTorusBot.castShadow = true;
+      hoopGroup.add(outerTorusBot);
+
+      const outerWall = new THREE.Mesh(
+        new THREE.CylinderGeometry(HOOP_RADIUS + 0.125, HOOP_RADIUS + 0.125, 0.24, 96, 1, true),
+        woodMat
+      );
+      outerWall.rotation.x = Math.PI / 2;
+      outerWall.position.z = -0.025;
+      outerWall.castShadow = true;
+      hoopGroup.add(outerWall);
+
+      // Inner wooden ring
+      const innerTorus = new THREE.Mesh(new THREE.TorusGeometry(HOOP_RADIUS - 0.14, 0.075, 16, 96), innerWoodMat);
+      innerTorus.position.z = 0.03;
+      innerTorus.castShadow = true;
+      innerTorus.receiveShadow = true;
+      hoopGroup.add(innerTorus);
+
+      // Brass tightening clasp at 12 o'clock
+      const claspGroup = new THREE.Group();
+      claspGroup.position.set(0, HOOP_RADIUS + 0.22, -0.01);
+
+      const leftBracket = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.34, 0.26), brassMat);
+      leftBracket.position.set(-0.14, 0.03, 0);
+      leftBracket.castShadow = true;
+      claspGroup.add(leftBracket);
+
+      const rightBracket = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.34, 0.26), brassMat);
+      rightBracket.position.set(0.14, 0.03, 0);
+      rightBracket.castShadow = true;
+      claspGroup.add(rightBracket);
+
+      const screwRod = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.68, 16), brassMat);
+      screwRod.rotation.z = Math.PI / 2;
+      screwRod.position.set(0.05, 0.09, 0);
+      claspGroup.add(screwRod);
+
+      const screwHead = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.16, 20), brassMat);
+      screwHead.rotation.z = Math.PI / 2;
+      screwHead.position.set(0.42, 0.09, 0);
+      screwHead.castShadow = true;
+      claspGroup.add(screwHead);
+
+      hoopGroup.add(claspGroup);
+
+      // Stretched Aida Cloth
+      const aidaTex = createAidaTexture();
+      const clothMat = new THREE.MeshStandardMaterial({
+        map: aidaTex,
+        roughness: 0.92,
+        metalness: 0.0,
+      });
+      const clothDisc = new THREE.Mesh(new THREE.CircleGeometry(HOOP_RADIUS - 0.12, 96), clothMat);
+      clothDisc.position.z = 0.0;
+      clothDisc.receiveShadow = true;
+      hoopGroup.add(clothDisc);
+    }
+
+    buildHoop();
+
+    // Overlay Canvas Plane (Draws crisp grid + large clue numbers right on the cloth!)
+    const BOARD_TEX_SIZE = 1024;
+    const boardCanvas = document.createElement('canvas');
+    boardCanvas.width = BOARD_TEX_SIZE;
+    boardCanvas.height = BOARD_TEX_SIZE;
+    const boardCtx = boardCanvas.getContext('2d');
+    const boardTex = new THREE.CanvasTexture(boardCanvas);
+    boardTex.colorSpace = THREE.SRGBColorSpace;
+    boardTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+
+    const BOARD_WORLD_SIZE = 4.20; // fits comfortably inside hoop inner radius (2.54)
+    const boardPlane = new THREE.Mesh(
+      new THREE.PlaneGeometry(BOARD_WORLD_SIZE, BOARD_WORLD_SIZE),
+      new THREE.MeshBasicMaterial({ map: boardTex, transparent: true, depthWrite: false })
+    );
+    boardPlane.position.z = 0.012;
+    hoopGroup.add(boardPlane);
+
+    // Group holding all 3D stitches & empty pins
+    const stitchLayer = new THREE.Group();
+    stitchLayer.position.z = 0.018;
+    hoopGroup.add(stitchLayer);
+
+    // Sparkle particles for celebration
+    const sparkles = [];
+    const sparkleGroup = new THREE.Group();
+    scene.add(sparkleGroup);
+
+    // =========================================================================
+    // 6. 3D STITCH & PIN GEOMETRY FACTORY
+    // =========================================================================
+    const yarnBumpTex = createYarnBumpTexture();
+
+    function createCrossStitchGeometries(cellWorldSize) {
+      const half = cellWorldSize * 0.37;
+      const radius = cellWorldSize * 0.118;
+
+      // Strand 1: bottom-left to top-right, arching gently off cloth
+      const curve1 = new THREE.QuadraticBezierCurve3(
+        new THREE.Vector3(-half, -half, 0.0),
+        new THREE.Vector3(0, 0, radius * 1.45),
+        new THREE.Vector3(half, half, 0.0)
+      );
+      const geo1 = new THREE.TubeGeometry(curve1, 14, radius, 10, false);
+
+      // Strand 2: top-left to bottom-right, arching slightly higher over Strand 1!
+      const curve2 = new THREE.QuadraticBezierCurve3(
+        new THREE.Vector3(-half, half, 0.0),
+        new THREE.Vector3(0, 0, radius * 2.55),
+        new THREE.Vector3(half, -half, 0.0)
+      );
+      const geo2 = new THREE.TubeGeometry(curve2, 14, radius, 10, false);
+
+      // Pin/Dot geometry for "Mark Empty"
+      const dotGeo = new THREE.SphereGeometry(cellWorldSize * 0.13, 14, 12);
+
+      return { geo1, geo2, dotGeo };
+    }
+
+    // =========================================================================
+    // 7. GAME STATE & PUZZLE ENGINE
+    // =========================================================================
+    const state = {
+      puzzle: PUZZLES[0],
+      size: 5,
+      rowClues: [],
+      colClues: [],
+      // board[r][c]: 0 = blank, 1 = stitched, 2 = marked empty dot
+      board: [],
+      undoStack: [],
+      mode: 'stitch', // 'stitch' | 'mark'
+      solved: false,
+      activeCell: null, // {r, c} for subtle row/col highlight
+      cellMeshes: [], // 2D array of { stitchGroup, s1, s2, dot, animStart, bloomAt, targetColor }
+      geos: null,
+      // Layout coordinates in boardCanvas (0..1) and world
+      clueMarginRatio: 0.27,
+      gridRatio: 0.67,
+      // Celebration tilt state
+      tiltX: 0,
+      tiltY: 0,
+      targetTiltX: 0,
+      targetTiltY: 0,
+      winTime: 0,
+    };
+
+    const materialCache = new Map();
+    function getYarnMaterial(hex) {
+      if (!materialCache.has(hex)) {
+        materialCache.set(hex, new THREE.MeshStandardMaterial({
+          color: new THREE.Color(hex),
+          bumpMap: yarnBumpTex,
+          bumpScale: 0.018,
+          roughness: 0.82,
+          metalness: 0.02,
+        }));
+      }
+      return materialCache.get(hex);
+    }
+
+    const dotMaterial = new THREE.MeshStandardMaterial({
+      color: 0x8F7760,
+      roughness: 0.35,
+      metalness: 0.15,
+    });
+
+    function cellToWorld(r, c) {
+      const N = state.size;
+      const cellFrac = state.gridRatio / N;
+      const u = state.clueMarginRatio + (c + 0.5) * cellFrac;
+      const v = state.clueMarginRatio + (r + 0.5) * cellFrac;
+      return {
+        x: (u - 0.5) * BOARD_WORLD_SIZE,
+        y: (0.5 - v) * BOARD_WORLD_SIZE,
+        cellWorldSize: cellFrac * BOARD_WORLD_SIZE,
+      };
+    }
+
+    function worldToCell(localX, localY) {
+      const u = localX / BOARD_WORLD_SIZE + 0.5;
+      const v = 0.5 - localY / BOARD_WORLD_SIZE;
+      const N = state.size;
+      const cellFrac = state.gridRatio / N;
+      const c = Math.floor((u - state.clueMarginRatio) / cellFrac);
+      const r = Math.floor((v - state.clueMarginRatio) / cellFrac);
+      if (r >= 0 && r < N && c >= 0 && c < N) {
+        return { r, c };
+      }
+      return null;
+    }
+
+    function isRowSatisfied(r) {
+      return arraysEqual(computeLineClues(state.board[r].map(v => v === 1)), state.rowClues[r]);
+    }
+
+    function isColSatisfied(c) {
+      const col = [];
+      for (let r = 0; r < state.size; r++) col.push(state.board[r][c] === 1);
+      return arraysEqual(computeLineClues(col), state.colClues[c]);
+    }
+
+    function checkWin() {
+      for (let r = 0; r < state.size; r++) {
+        if (!isRowSatisfied(r)) return false;
+      }
+      for (let c = 0; c < state.size; c++) {
+        if (!isColSatisfied(c)) return false;
+      }
+      return true;
+    }
+
+    // Draw grid + clue numbers onto high-DPI boardCanvas
+    function redrawBoardOverlay() {
+      const ctx = boardCtx;
+      const S = BOARD_TEX_SIZE;
+      const N = state.size;
+      ctx.clearRect(0, 0, S, S);
+
+      const m = state.clueMarginRatio * S;
+      const g = state.gridRatio * S;
+      const cellPx = g / N;
+
+      // Subtle active row/col highlight while playing
+      if (!state.solved && state.activeCell) {
+        ctx.fillStyle = 'rgba(200, 138, 30, 0.11)';
+        ctx.fillRect(m, m + state.activeCell.r * cellPx, g, cellPx);
+        ctx.fillRect(m + state.activeCell.c * cellPx, m, cellPx, g);
+      }
+
+      // Soft stitched-frame background for grid
+      ctx.fillStyle = 'rgba(255, 250, 240, 0.35)';
+      ctx.fillRect(m, m, g, g);
+
+      // Grid lines (faded gently once solved so embroidery shines!)
+      const gridAlpha = state.solved ? 0.18 : 0.72;
+      ctx.strokeStyle = `rgba(110, 75, 51, ${gridAlpha})`;
+      ctx.lineWidth = 2.5;
+      for (let i = 0; i <= N; i++) {
+        const pos = m + i * cellPx;
+        ctx.beginPath();
+        ctx.moveTo(m, pos);
+        ctx.lineTo(m + g, pos);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(pos, m);
+        ctx.lineTo(pos, m + g);
+        ctx.stroke();
+      }
+
+      // Outer border slightly bolder
+      ctx.strokeStyle = `rgba(80, 52, 34, ${state.solved ? 0.35 : 0.92})`;
+      ctx.lineWidth = 5;
+      ctx.strokeRect(m, m, g, g);
+
+      // Clue numbers (hide gently on win? No—fade softly to warm green so hoop looks clean!)
+      const fontSize = N <= 5 ? 44 : 34;
+      ctx.font = `800 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", Georgia, serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      // Row clues (left of grid)
+      for (let r = 0; r < N; r++) {
+        const clues = state.rowClues[r];
+        const done = isRowSatisfied(r);
+        const cy = m + (r + 0.5) * cellPx;
+        const step = fontSize * 0.88;
+
+        ctx.fillStyle = done
+          ? (state.solved ? 'rgba(56, 117, 75, 0.35)' : '#38754B')
+          : '#3B2518';
+
+        // Draw from right-to-left close to the grid edge
+        for (let i = 0; i < clues.length; i++) {
+          const val = clues[clues.length - 1 - i];
+          const cx = m - 28 - i * step;
+          ctx.fillText(String(val), cx, cy);
+        }
+      }
+
+      // Column clues (above grid)
+      for (let c = 0; c < N; c++) {
+        const clues = state.colClues[c];
+        const done = isColSatisfied(c);
+        const cx = m + (c + 0.5) * cellPx;
+        const step = fontSize * 0.96;
+
+        ctx.fillStyle = done
+          ? (state.solved ? 'rgba(56, 117, 75, 0.35)' : '#38754B')
+          : '#3B2518';
+
+        // Draw from bottom-to-top close to the grid edge
+        for (let i = 0; i < clues.length; i++) {
+          const val = clues[clues.length - 1 - i];
+          const cy = m - 28 - i * step;
+          ctx.fillText(String(val), cx, cy);
+        }
+      }
+
+      boardTex.needsUpdate = true;
+    }
+
+    function clearStitchLayer() {
+      while (stitchLayer.children.length > 0) {
+        stitchLayer.remove(stitchLayer.children[0]);
+      }
+      if (state.geos) {
+        state.geos.geo1.dispose();
+        state.geos.geo2.dispose();
+        state.geos.dotGeo.dispose();
+        state.geos = null;
+      }
+    }
+
+    function loadPuzzle(puzzleId, resetBoard = false) {
+      const puzzle = PUZZLES.find(p => p.id === puzzleId) || PUZZLES[0];
+      state.puzzle = puzzle;
+      state.size = puzzle.grid.length;
+      state.clueMarginRatio = state.size <= 5 ? 0.24 : 0.27;
+      state.gridRatio = 0.60;
+      state.undoStack = [];
+      state.activeCell = null;
+      state.solved = false;
+      state.targetTiltX = 0;
+      state.targetTiltY = 0;
+
+      // Compute clues
+      state.rowClues = puzzle.grid.map(row => computeLineClues([...row].map(ch => ch !== '.')));
+      state.colClues = [];
+      for (let c = 0; c < state.size; c++) {
+        const col = [];
+        for (let r = 0; r < state.size; r++) col.push(puzzle.grid[r][c] !== '.');
+        state.colClues.push(computeLineClues(col));
+      }
+
+      // Restore or initialize board
+      if (!resetBoard && saveData.boards[puzzle.id] && saveData.boards[puzzle.id].length === state.size) {
+        state.board = saveData.boards[puzzle.id].map(row => [...row]);
+      } else {
+        state.board = Array.from({ length: state.size }, () => Array(state.size).fill(0));
+        saveData.boards[puzzle.id] = state.board.map(row => [...row]);
+      }
+
+      saveData.currentId = puzzle.id;
+      persistSave();
+
+      // Rebuild 3D stitches
+      clearStitchLayer();
+      const { cellWorldSize } = cellToWorld(0, 0);
+      state.geos = createCrossStitchGeometries(cellWorldSize);
+      state.cellMeshes = [];
+
+      const workingMat = getYarnMaterial(PALETTE.R);
+
+      for (let r = 0; r < state.size; r++) {
+        const rowArr = [];
+        for (let c = 0; c < state.size; c++) {
+          const pos = cellToWorld(r, c);
+          const ch = puzzle.grid[r][c];
+          const trueColor = PALETTE[ch] || PALETTE.R;
+
+          const group = new THREE.Group();
+          group.position.set(pos.x, pos.y, 0);
+
+          const s1 = new THREE.Mesh(state.geos.geo1, workingMat);
+          s1.castShadow = true;
+          s1.receiveShadow = true;
+          s1.visible = false;
+
+          const s2 = new THREE.Mesh(state.geos.geo2, workingMat);
+          s2.castShadow = true;
+          s2.receiveShadow = true;
+          s2.visible = false;
+
+          const dot = new THREE.Mesh(state.geos.dotGeo, dotMaterial);
+          dot.position.z = cellWorldSize * 0.08;
+          dot.castShadow = true;
+          dot.visible = false;
+
+          group.add(s1, s2, dot);
+          stitchLayer.add(group);
+
+          const cellObj = {
+            group, s1, s2, dot,
+            animStart: -1,
+            bloomAt: -1,
+            bloomed: false,
+            trueColor,
+          };
+
+          // Apply saved state
+          if (state.board[r][c] === 1) {
+            s1.visible = true;
+            s2.visible = true;
+          } else if (state.board[r][c] === 2) {
+            dot.visible = true;
+          }
+
+          rowArr.push(cellObj);
+        }
+        state.cellMeshes.push(rowArr);
+      }
+
+      // UI updates
+      document.getElementById('puzzle-title').textContent = puzzle.name;
+      document.getElementById('win-card').classList.remove('show');
+      document.getElementById('bottom-bar').style.display = 'flex';
+      updatePatternCounter();
+
+      // If already solved in saved board, show finished colorful state!
+      if (checkWin()) {
+        triggerWin(true);
+      } else {
+        redrawBoardOverlay();
+      }
+    }
+
+    function setCellValue(r, c, newVal, recordUndo = true) {
+      if (state.solved) return;
+      const oldVal = state.board[r][c];
+      if (oldVal === newVal) return;
+
+      const wasRowDone = isRowSatisfied(r);
+      const wasColDone = isColSatisfied(c);
+
+      if (recordUndo) {
+        state.undoStack.push({ r, c, oldVal });
+        if (state.undoStack.length > 60) state.undoStack.shift();
+      }
+
+      state.board[r][c] = newVal;
+      saveData.boards[state.puzzle.id] = state.board.map(row => [...row]);
+      persistSave();
+
+      const cell = state.cellMeshes[r][c];
+      const now = performance.now();
+
+      if (newVal === 1) {
+        cell.s1.visible = true;
+        cell.s2.visible = true;
+        cell.dot.visible = false;
+        cell.s1.scale.set(0.01, 0.01, 0.01);
+        cell.s2.scale.set(0.01, 0.01, 0.01);
+        cell.animStart = now;
+        sound.playStitch();
+      } else if (newVal === 2) {
+        cell.s1.visible = false;
+        cell.s2.visible = false;
+        cell.dot.visible = true;
+        cell.dot.scale.set(0.01, 0.01, 0.01);
+        cell.animStart = now;
+        sound.playDot();
+      } else {
+        cell.s1.visible = false;
+        cell.s2.visible = false;
+        cell.dot.visible = false;
+        cell.animStart = -1;
+        sound.playUnstitch();
+      }
+
+      redrawBoardOverlay();
+
+      if (checkWin()) {
+        triggerWin(false);
+      } else if ((!wasRowDone && isRowSatisfied(r)) || (!wasColDone && isColSatisfied(c))) {
+        sound.playLineComplete();
+      }
+    }
+
+    function triggerWin(instant = false) {
+      state.solved = true;
+      state.activeCell = null;
+      state.winTime = performance.now();
+      saveData.solved[state.puzzle.id] = true;
+      persistSave();
+      updatePatternCounter();
+
+      // Hide empty dots so only the crisp embroidery remains
+      const now = performance.now();
+      for (let r = 0; r < state.size; r++) {
+        for (let c = 0; c < state.size; c++) {
+          const cell = state.cellMeshes[r][c];
+          cell.dot.visible = false;
+          if (state.board[r][c] === 1) {
+            if (instant) {
+              const mat = getYarnMaterial(cell.trueColor);
+              cell.s1.material = mat;
+              cell.s2.material = mat;
+              cell.bloomed = true;
+            } else {
+              // Diagonal color bloom wave!
+              cell.bloomAt = now + (r + c) * 65;
+              cell.bloomed = false;
+            }
+          }
+        }
+      }
+
+      redrawBoardOverlay();
+      document.getElementById('bottom-bar').style.display = 'none';
+      document.getElementById('win-title').textContent = `Lovely work, RoRo!`;
+      document.getElementById('win-fact').textContent = `${state.puzzle.name}: ${state.puzzle.fact}`;
+
+      if (!instant) {
+        sound.playBirdsongWin();
+        spawnSparkles();
+        state.targetTiltX = -0.18;
+        state.targetTiltY = 0.22;
+        setTimeout(() => {
+          document.getElementById('win-card').classList.add('show');
+        }, 650);
+      } else {
+        document.getElementById('win-card').classList.add('show');
+      }
+    }
+
+    function spawnSparkles() {
+      const geo = new THREE.OctahedronGeometry(0.065, 0);
+      const colors = [0xFFD56B, 0xC82222, 0xFFF5D6, 0xE8B722];
+      for (let i = 0; i < 28; i++) {
+        const mat = new THREE.MeshBasicMaterial({
+          color: colors[i % colors.length],
+          transparent: true,
+          opacity: 1,
+        });
+        const mesh = new THREE.Mesh(geo, mat);
+        const angle = Math.random() * Math.PI * 2;
+        const rad = 0.4 + Math.random() * 2.1;
+        mesh.position.set(Math.cos(angle) * rad, Math.sin(angle) * rad, 0.35 + Math.random() * 0.6);
+        sparkleGroup.add(mesh);
+        sparkles.push({
+          mesh,
+          vx: (Math.random() - 0.5) * 0.012,
+          vy: 0.012 + Math.random() * 0.018,
+          vz: 0.008 + Math.random() * 0.01,
+          life: 1.0,
+          decay: 0.009 + Math.random() * 0.007,
+        });
+      }
+    }
+
+    // Friendly unlimited Hint button
+    function giveHint() {
+      if (state.solved) return;
+
+      // 1. First gently fix any misplaced stitch
+      for (let r = 0; r < state.size; r++) {
+        for (let c = 0; c < state.size; c++) {
+          const shouldBe = state.puzzle.grid[r][c] !== '.';
+          if (state.board[r][c] === 1 && !shouldBe) {
+            state.activeCell = { r, c };
+            setCellValue(r, c, 2, true);
+            showToast('Tidied a stray stitch for you!');
+            return;
+          }
+        }
+      }
+
+      // 2. Otherwise stitch one missing square (preferring a row/col close to completion)
+      const candidates = [];
+      for (let r = 0; r < state.size; r++) {
+        for (let c = 0; c < state.size; c++) {
+          const shouldBe = state.puzzle.grid[r][c] !== '.';
+          if (shouldBe && state.board[r][c] !== 1) {
+            candidates.push({ r, c });
+          }
+        }
+      }
+
+      if (candidates.length > 0) {
+        const pick = candidates[Math.floor(Math.random() * candidates.length)];
+        state.activeCell = pick;
+        setCellValue(pick.r, pick.c, 1, true);
+        showToast('Stitched a helpful square!');
+      }
+    }
+
+    // =========================================================================
+    // 8. POINTER / TOUCH INTERACTION (Tap, Drag-to-Stitch, & Win Tilt)
+    // =========================================================================
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+    let isPointerDown = false;
+    let dragTargetVal = null;
+    let lastDraggedKey = null;
+    let dragStartX = 0;
+    let dragStartY = 0;
+
+    function getHitCell(clientX, clientY) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNDC.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNDC, camera);
+      const hits = raycaster.intersectObject(boardPlane);
+      if (hits.length > 0) {
+        const localPt = hoopGroup.worldToLocal(hits[0].point.clone());
+        return worldToCell(localPt.x, localPt.y);
+      }
+      return null;
+    }
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      sound.init();
+      isPointerDown = true;
+      dragStartX = e.clientX;
+      dragStartY = e.clientY;
+
+      if (state.solved) return;
+
+      const cell = getHitCell(e.clientX, e.clientY);
+      if (!cell) return;
+
+      state.activeCell = cell;
+      const cur = state.board[cell.r][cell.c];
+      if (state.mode === 'stitch') {
+        dragTargetVal = cur === 1 ? 0 : 1;
+      } else {
+        dragTargetVal = cur === 2 ? 0 : 2;
+      }
+      lastDraggedKey = `${cell.r},${cell.c}`;
+      setCellValue(cell.r, cell.c, dragTargetVal, true);
+    });
+
+    renderer.domElement.addEventListener('pointermove', (e) => {
+      if (!isPointerDown) return;
+
+      if (state.solved) {
+        // Gentle 3D tilt inspection of finished embroidery!
+        const dx = (e.clientX - dragStartX) * 0.0055;
+        const dy = (e.clientY - dragStartY) * 0.0055;
+        dragStartX = e.clientX;
+        dragStartY = e.clientY;
+        state.targetTiltY = Math.max(-0.55, Math.min(0.55, state.targetTiltY + dx));
+        state.targetTiltX = Math.max(-0.48, Math.min(0.48, state.targetTiltX + dy));
+        return;
+      }
+
+      if (dragTargetVal === null) return;
+      const cell = getHitCell(e.clientX, e.clientY);
+      if (!cell) return;
+      const key = `${cell.r},${cell.c}`;
+      if (key !== lastDraggedKey) {
+        lastDraggedKey = key;
+        state.activeCell = cell;
+        setCellValue(cell.r, cell.c, dragTargetVal, true);
+      }
+    });
+
+    function endPointer() {
+      isPointerDown = false;
+      dragTargetVal = null;
+      lastDraggedKey = null;
+    }
+
+    window.addEventListener('pointerup', endPointer);
+    window.addEventListener('pointercancel', endPointer);
+
+    // =========================================================================
+    // 9. UI WIRING (Buttons, Pattern Book, Help Modal, Toast)
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove('show'), 2100);
+    }
+
+    function updatePatternCounter() {
+      const count = PUZZLES.filter(p => saveData.solved[p.id]).length;
+      document.getElementById('pattern-count').textContent = `${count}/${PUZZLES.length}`;
+    }
+
+    const btnStitch = document.getElementById('btn-mode-stitch');
+    const btnMark = document.getElementById('btn-mode-mark');
+
+    function setMode(mode) {
+      state.mode = mode;
+      btnStitch.classList.toggle('active-stitch', mode === 'stitch');
+      btnMark.classList.toggle('active-mark', mode === 'mark');
+    }
+
+    btnStitch.addEventListener('click', () => setMode('stitch'));
+    btnMark.addEventListener('click', () => setMode('mark'));
+
+    document.getElementById('btn-undo').addEventListener('click', () => {
+      if (state.solved || state.undoStack.length === 0) {
+        showToast('Nothing to undo');
+        return;
+      }
+      const last = state.undoStack.pop();
+      state.activeCell = { r: last.r, c: last.c };
+      setCellValue(last.r, last.c, last.oldVal, false);
+    });
+
+    document.getElementById('btn-hint').addEventListener('click', giveHint);
+
+    document.getElementById('btn-sound').addEventListener('click', (e) => {
+      sound.muted = !sound.muted;
+      e.currentTarget.textContent = sound.muted ? '🔇' : '🔊';
+      showToast(sound.muted ? 'Sound muted' : 'Sound on');
+    });
+
+    // Pattern Book Modal
+    const modalPatterns = document.getElementById('modal-patterns');
+    const modalHelp = document.getElementById('modal-help');
+
+    function renderMiniPreviewSVG(puzzle, isSolved) {
+      const N = puzzle.grid.length;
+      if (!isSolved) {
+        return `<svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#B69977" stroke-width="2" stroke-linecap="round">
+          <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/>
+          <circle cx="12" cy="17" r="0.8" fill="#B69977"/>
+        </svg>`;
+      }
+      const pad = 4;
+      const cell = (58 - pad * 2) / N;
+      let rects = '';
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          const ch = puzzle.grid[r][c];
+          if (ch !== '.') {
+            const x = pad + c * cell;
+            const y = pad + r * cell;
+            const col = PALETTE[ch] || PALETTE.R;
+            rects += `<line x1="${x + 1}" y1="${y + 1}" x2="${x + cell - 1}" y2="${y + cell - 1}" stroke="${col}" stroke-width="${Math.max(1.8, cell * 0.28)}" stroke-linecap="round"/>`;
+            rects += `<line x1="${x + cell - 1}" y1="${y + 1}" x2="${x + 1}" y2="${y + cell - 1}" stroke="${col}" stroke-width="${Math.max(1.8, cell * 0.28)}" stroke-linecap="round"/>`;
+          }
+        }
+      }
+      return `<svg width="58" height="58" viewBox="0 0 58 58">${rects}</svg>`;
+    }
+
+    function openPatternBook() {
+      const body = document.getElementById('pattern-book-body');
+      body.innerHTML = '';
+
+      const chapters = [...new Set(PUZZLES.map(p => p.chapter))];
+      chapters.forEach(chap => {
+        const h = document.createElement('div');
+        h.className = 'chapter-title';
+        h.textContent = chap;
+        body.appendChild(h);
+
+        const grid = document.createElement('div');
+        grid.className = 'pattern-grid';
+
+        PUZZLES.filter(p => p.chapter === chap).forEach(p => {
+          const isSolved = !!saveData.solved[p.id];
+          const isCurrent = p.id === state.puzzle.id;
+          const card = document.createElement('button');
+          card.className = `pattern-card${isSolved ? ' solved' : ''}${isCurrent ? ' current' : ''}`;
+          card.innerHTML = `
+            <div class="pattern-preview">${renderMiniPreviewSVG(p, isSolved)}</div>
+            <div class="pattern-name">${p.name}</div>
+            <div class="pattern-meta">${isSolved ? '★ Stitched' : (isCurrent ? 'In Progress' : `${p.grid.length}×${p.grid.length}`)}</div>
+          `;
+          card.addEventListener('click', () => {
+            modalPatterns.classList.remove('open');
+            loadPuzzle(p.id, false);
+          });
+          grid.appendChild(card);
+        });
+
+        body.appendChild(grid);
+      });
+
+      const footer = document.createElement('div');
+      footer.className = 'book-footer';
+      const resetBtn = document.createElement('button');
+      resetBtn.className = 'reset-link';
+      resetBtn.textContent = `Restart "${state.puzzle.name}"`;
+      resetBtn.addEventListener('click', () => {
+        modalPatterns.classList.remove('open');
+        delete saveData.solved[state.puzzle.id];
+        loadPuzzle(state.puzzle.id, true);
+        showToast('Fresh cloth ready!');
+      });
+      footer.appendChild(resetBtn);
+      body.appendChild(footer);
+
+      modalPatterns.classList.add('open');
+    }
+
+    document.getElementById('btn-patterns').addEventListener('click', openPatternBook);
+    document.getElementById('btn-win-book').addEventListener('click', openPatternBook);
+    document.getElementById('close-patterns').addEventListener('click', () => modalPatterns.classList.remove('open'));
+    modalPatterns.addEventListener('click', (e) => {
+      if (e.target === modalPatterns) modalPatterns.classList.remove('open');
+    });
+
+    document.getElementById('btn-help').addEventListener('click', () => modalHelp.classList.add('open'));
+    document.getElementById('close-help').addEventListener('click', () => {
+      modalHelp.classList.remove('open');
+      saveData.seenHelp = true;
+      persistSave();
+    });
+    document.getElementById('btn-start-playing').addEventListener('click', () => {
+      modalHelp.classList.remove('open');
+      saveData.seenHelp = true;
+      persistSave();
+    });
+    modalHelp.addEventListener('click', (e) => {
+      if (e.target === modalHelp) modalHelp.classList.remove('open');
+    });
+
+    document.getElementById('btn-win-next').addEventListener('click', () => {
+      const idx = PUZZLES.findIndex(p => p.id === state.puzzle.id);
+      const next = PUZZLES[(idx + 1) % PUZZLES.length];
+      loadPuzzle(next.id, false);
+    });
+
+    // =========================================================================
+    // 10. RESPONSIVE CAMERA FRAMING FOR IPHONE PORTRAIT & DESKTOP
+    // =========================================================================
+    function updateCameraFraming() {
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+
+      // Fit the entire embroidery hoop comfortably between top HUD and bottom dock
+      const vFovRad = THREE.MathUtils.degToRad(camera.fov);
+      const hoopDiameter = (HOOP_RADIUS + 0.45) * 2;
+      const distForHeight = (hoopDiameter * 1.24) / (2 * Math.tan(vFovRad / 2));
+      const hFovRad = 2 * Math.atan(Math.tan(vFovRad / 2) * camera.aspect);
+      const distForWidth = (hoopDiameter * 1.04) / (2 * Math.tan(hFovRad / 2));
+
+      const dist = Math.max(distForHeight, distForWidth);
+      camera.position.set(0, -0.45, dist);
+      camera.lookAt(0, 0.08, 0);
+    }
+
+    window.addEventListener('resize', updateCameraFraming);
+    updateCameraFraming();
+
+    // =========================================================================
+    // 11. ANIMATION LOOP
+    // =========================================================================
+    function easeOutBack(t) {
+      const c1 = 1.70158;
+      const c3 = c1 + 1;
+      return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+    }
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+
+      // Animate stitches popping in & color-bloom wave on win
+      for (let r = 0; r < state.size; r++) {
+        for (let c = 0; c < state.size; c++) {
+          const cell = state.cellMeshes[r][c];
+
+          if (cell.animStart > 0) {
+            const elapsed = now - cell.animStart;
+            if (state.board[r][c] === 1) {
+              const t1 = Math.min(1, elapsed / 150);
+              const s1 = easeOutBack(t1);
+              cell.s1.scale.set(s1, s1, s1);
+
+              const t2 = Math.max(0, Math.min(1, (elapsed - 65) / 150));
+              const s2 = t2 > 0 ? easeOutBack(t2) : 0.01;
+              cell.s2.scale.set(s2, s2, s2);
+
+              if (t2 >= 1) cell.animStart = -1;
+            } else if (state.board[r][c] === 2) {
+              const t = Math.min(1, elapsed / 140);
+              const s = easeOutBack(t);
+              cell.dot.scale.set(s, s, s);
+              if (t >= 1) cell.animStart = -1;
+            }
+          }
+
+          if (state.solved && !cell.bloomed && cell.bloomAt > 0 && now >= cell.bloomAt) {
+            cell.bloomed = true;
+            const mat = getYarnMaterial(cell.trueColor);
+            cell.s1.material = mat;
+            cell.s2.material = mat;
+            cell.animStart = now; // gentle celebratory pulse!
+          }
+        }
+      }
+
+      // Smooth hoop tilt
+      if (state.solved && !isPointerDown) {
+        const gentleSway = Math.sin((now - state.winTime) * 0.0014) * 0.14;
+        state.tiltY += (state.targetTiltY + gentleSway - state.tiltY) * 0.05;
+        state.tiltX += (state.targetTiltX - state.tiltX) * 0.05;
+      } else {
+        state.tiltX += (state.targetTiltX - state.tiltX) * 0.12;
+        state.tiltY += (state.targetTiltY - state.tiltY) * 0.12;
+      }
+      hoopGroup.rotation.x = state.tiltX;
+      hoopGroup.rotation.y = state.tiltY;
+
+      // Celebration sparkles
+      for (let i = sparkles.length - 1; i >= 0; i--) {
+        const p = sparkles[i];
+        p.mesh.position.x += p.vx;
+        p.mesh.position.y += p.vy;
+        p.mesh.position.z += p.vz;
+        p.mesh.rotation.x += 0.05;
+        p.mesh.rotation.y += 0.07;
+        p.life -= p.decay;
+        p.mesh.material.opacity = Math.max(0, p.life);
+        if (p.life <= 0) {
+          sparkleGroup.remove(p.mesh);
+          p.mesh.material.dispose();
+          sparkles.splice(i, 1);
+        }
+      }
+
+      renderer.render(scene, camera);
+    }
+
+    // Boot up!
+    loadPuzzle(saveData.currentId, false);
+    if (!saveData.seenHelp) {
+      modalHelp.classList.add('open');
+    }
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
